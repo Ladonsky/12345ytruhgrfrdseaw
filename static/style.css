@@ -10,14 +10,93 @@
   --muted: #68675d;
   --accent: #4e6a52;
   --accent-hover: #405744;
+  --accent-text: #4e6a52;
   --accent-soft: #e6ebe2;
+  --accent-line: #b7c3b1;
+  --focus: #4e6a52;
+  --field-focus-bg: #fffdf8;
+  --selection: #dce4d6;
+  --comment: #55554d;
   --success: #4e6a52;
   --danger: #a13f3f;
+  --dialog-shadow: rgb(45 43 36 / 16%);
+}
+
+:root[data-theme="cosmic"] {
+  color-scheme: dark;
+  --bg: #080d18;
+  --surface: #111a2a;
+  --surface-raised: #131f32;
+  --surface-hover: #1b2a41;
+  --line: #28364c;
+  --line-strong: #66748a;
+  --text: #edf2fa;
+  --muted: #aab8cb;
+  --accent: #3f5b87;
+  --accent-hover: #4c6b9d;
+  --accent-text: #b9d0ff;
+  --accent-soft: #1d2c44;
+  --accent-line: #526b91;
+  --focus: #a9c7ff;
+  --field-focus-bg: #19263a;
+  --selection: #304567;
+  --comment: #c3cede;
+  --success: #a6d2b0;
+  --danger: #ff9da7;
+  --dialog-shadow: rgb(0 0 0 / 42%);
+}
+
+:root[data-theme="dusk"] {
+  color-scheme: light;
+  --bg: #eee6e8;
+  --surface: #f6eff1;
+  --surface-raised: #faf5f6;
+  --surface-hover: #eadde2;
+  --line: #d8cbd1;
+  --line-strong: #8f7884;
+  --text: #3f303a;
+  --muted: #6d5965;
+  --accent: #70485f;
+  --accent-hover: #5c394e;
+  --accent-text: #70485f;
+  --accent-soft: #eadde5;
+  --accent-line: #b69aaa;
+  --focus: #70485f;
+  --field-focus-bg: #fff9fb;
+  --selection: #e6d1dc;
+  --comment: #594550;
+  --success: #4f6c58;
+  --danger: #963f4b;
+  --dialog-shadow: rgb(60 38 51 / 16%);
 }
 
 * {
   box-sizing: border-box;
 }
+
+
+:root[data-theme="cosmic"] body {
+  background-image:
+    radial-gradient(circle at 17px 23px, rgb(255 255 255 / 54%) 1px, transparent 1.5px),
+    radial-gradient(circle at 73px 91px, rgb(174 198 255 / 40%) 1px, transparent 1.6px),
+    radial-gradient(circle at 119px 42px, rgb(255 255 255 / 30%) 1px, transparent 1.5px);
+  background-size: 137px 137px, 211px 211px, 293px 293px;
+}
+
+.theme-toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-width: 40px;
+  white-space: nowrap;
+}
+
+.theme-mark {
+  font-size: 15px;
+  line-height: 1;
+}
+
 
 html {
   background: var(--bg);
@@ -26,7 +105,8 @@ html {
 
 body {
   margin: 0;
-  background: var(--bg);
+  background-color: var(--bg);
+  background-image: none;
   color: var(--text);
   font: 15px/1.6 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   text-rendering: optimizeLegibility;
@@ -45,7 +125,7 @@ button {
 
 ::selection {
   color: var(--text);
-  background: #dce4d6;
+  background: var(--selection);
 }
 
 .topbar {
@@ -212,7 +292,7 @@ textarea::placeholder {
 input:focus,
 textarea:focus {
   border-color: var(--accent);
-  background: #fffdf8;
+  background: var(--field-focus-bg);
   box-shadow: 0 0 0 3px var(--accent-soft);
 }
 
@@ -340,7 +420,7 @@ textarea:focus {
 }
 
 .average {
-  color: var(--accent);
+  color: var(--accent-text);
   font-size: 25px;
   font-weight: 660;
   font-variant-numeric: tabular-nums;
@@ -404,7 +484,7 @@ textarea:focus {
 
 .comment {
   margin: 0;
-  color: #55554d;
+  color: var(--comment);
   font-size: 14px;
   line-height: 1.5;
   overflow-wrap: anywhere;
@@ -452,7 +532,7 @@ textarea:focus {
   background: var(--surface-raised);
   color: var(--text);
   padding: 22px;
-  box-shadow: 0 16px 48px rgb(45 43 36 / 16%);
+  box-shadow: 0 16px 48px var(--dialog-shadow);
 }
 
 .dialog::backdrop {
@@ -497,14 +577,14 @@ textarea:focus {
 }
 
 .tab.active {
-  border-color: #b7c3b1;
+  border-color: var(--accent-line);
   background: var(--accent-soft);
   color: var(--accent-hover);
 }
 
 button:focus-visible,
 a:focus-visible {
-  outline: 3px solid var(--accent);
+  outline: 3px solid var(--focus);
   outline-offset: 3px;
 }
 
