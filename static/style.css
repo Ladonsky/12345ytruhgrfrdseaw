@@ -150,7 +150,7 @@ button {
 }
 
 .brand span {
-  color: var(--accent);
+  color: var(--accent-text);
   font-weight: 520;
 }
 
@@ -291,9 +291,9 @@ textarea::placeholder {
 
 input:focus,
 textarea:focus {
-  border-color: var(--accent);
+  border-color: var(--focus);
   background: var(--field-focus-bg);
-  box-shadow: 0 0 0 3px var(--accent-soft);
+  box-shadow: 0 0 0 3px var(--focus);
 }
 
 .form-bottom {
@@ -456,7 +456,7 @@ textarea:focus {
 .score-buttons button:hover:not(:disabled) {
   border-color: var(--accent);
   background: var(--accent-soft);
-  color: var(--accent-hover);
+  color: var(--accent-text);
 }
 
 .score-buttons button:disabled {
@@ -579,7 +579,7 @@ textarea:focus {
 .tab.active {
   border-color: var(--accent-line);
   background: var(--accent-soft);
-  color: var(--accent-hover);
+  color: var(--accent-text);
 }
 
 button:focus-visible,
