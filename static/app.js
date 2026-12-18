@@ -1,6 +1,45 @@
 const $ = (s, root=document) => root.querySelector(s);
 const feed = $('#feed');
 const authDialog = $('#authDialog');
+const themeToggle = $('#themeToggle');
+const themes = [
+  { id: 'paper', label: 'Бумага', color: '#f3f0e8' },
+  { id: 'cosmic', label: 'Космос', color: '#080d18' },
+  { id: 'dusk', label: 'Сумерки', color: '#eee6e8' }
+];
+const themeStorageKey = 'nikolai-lol-theme';
+
+function readSavedTheme() {
+  try {
+    const saved = localStorage.getItem(themeStorageKey);
+    return themes.some(theme => theme.id === saved) ? saved : 'paper';
+  } catch {
+    return 'paper';
+  }
+}
+
+function applyTheme(themeId) {
+  const theme = themes.find(item => item.id === themeId) || themes[0];
+  document.documentElement.dataset.theme = theme.id;
+  $('.theme-name', themeToggle).textContent = theme.label;
+  themeToggle.setAttribute('aria-label', `Сменить тему. Сейчас выбрана ${theme.label}`);
+  themeToggle.title = `Тема: ${theme.label}. Нажми, чтобы сменить.`;
+  const themeColor = $('meta[name="theme-color"]');
+  if (themeColor) themeColor.content = theme.color;
+  try {
+    localStorage.setItem(themeStorageKey, theme.id);
+  } catch {
+    // The theme still works for this page when storage is unavailable.
+  }
+}
+
+themeToggle.addEventListener('click', () => {
+  const currentIndex = themes.findIndex(theme => theme.id === document.documentElement.dataset.theme);
+  const nextTheme = themes[(currentIndex + 1) % themes.length];
+  applyTheme(nextTheme.id);
+});
+
+applyTheme(readSavedTheme());
 let currentUser = null;
 let authMode = 'login';
 
