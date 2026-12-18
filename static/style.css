@@ -648,7 +648,15 @@ textarea:focus-visible {
   }
 
   .top-actions {
-    gap: 6px;
+    gap: 4px;
+  }
+
+  .top-actions .button {
+    padding-inline: 8px;
+  }
+
+  .theme-toggle {
+    gap: 4px;
   }
 
   .stats div {
