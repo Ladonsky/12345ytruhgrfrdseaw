@@ -5,7 +5,7 @@
   --surface-raised: #fbf9f4;
   --surface-hover: #eeede4;
   --line: #ded8cd;
-  --line-strong: #c7bfb2;
+  --line-strong: #8d887b;
   --text: #37372f;
   --muted: #68675d;
   --accent: #4e6a52;
@@ -205,7 +205,7 @@ textarea {
 
 input::placeholder,
 textarea::placeholder {
-  color: #77766d;
+  color: var(--muted);
   opacity: 1;
 }
 
@@ -504,7 +504,7 @@ textarea:focus {
 
 button:focus-visible,
 a:focus-visible {
-  outline: 3px solid #98a58f;
+  outline: 3px solid var(--accent);
   outline-offset: 3px;
 }
 
