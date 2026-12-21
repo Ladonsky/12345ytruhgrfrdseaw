@@ -24,6 +24,7 @@ ADMIN_PASSWORD = os.environ.get("ADMIN_PASSWORD", "")
 PORT = int(os.environ.get("PORT", "8080"))
 MAX_BODY = 16_384
 COOKIE_SECURE = os.environ.get("COOKIE_SECURE", "0") == "1"
+REQUIRE_DATABASE = os.environ.get("REQUIRE_DATABASE", "").strip().lower() in ("1", "true", "yes")
 
 class PGCursor:
     def __init__(self, cursor):
@@ -107,6 +108,8 @@ def db():
         finally:
             raw.close()
     else:
+        if REQUIRE_DATABASE:
+            raise RuntimeError("DATABASE_URL is required; refusing to use ephemeral SQLite storage")
         Path(DB_PATH).parent.mkdir(parents=True, exist_ok=True)
         conn = sqlite3.connect(DB_PATH, timeout=10, isolation_level=None)
         conn.row_factory = sqlite3.Row
@@ -305,7 +308,13 @@ class App(BaseHTTPRequestHandler):
     def do_GET(self):
         path=urlparse(self.path).path
         if path=="/api/health":
-            return self.send_json({"ok":True})
+            try:
+                with db() as c:
+                    c.execute("SELECT 1").fetchone()
+                backend = "postgres" if os.environ.get("DATABASE_URL", "").strip() else "sqlite"
+                return self.send_json({"ok":True,"database":backend})
+            except Exception:
+                return self.send_json({"ok":False,"database":"unavailable"},503)
         if path=="/api/me":
             user=self.user()
             return self.send_json({"user":user})
