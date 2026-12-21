@@ -391,10 +391,6 @@ textarea:focus {
   font-size: 12px;
 }
 
-.author {
-  color: var(--text);
-  font-weight: 650;
-}
 
 .joke-text {
   margin: 14px 0 16px;

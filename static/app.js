@@ -77,7 +77,6 @@ async function loadStats() {
 function addComment(list, text) { const p=document.createElement('p'); p.className='comment'; p.textContent=text; list.append(p); }
 function renderJoke(joke) {
   const node=$('#jokeTemplate').content.firstElementChild.cloneNode(true);
-  $('.author',node).textContent=joke.author;
   $('time',node).textContent=new Date(joke.createdAt*1000).toLocaleString('ru-RU',{dateStyle:'short',timeStyle:'short'});
   $('.joke-text',node).textContent=joke.text;
   if(joke.hasImage){const image=$('.joke-image',node);image.src='/api/jokes/'+joke.id+'/image';image.classList.remove('hidden');}
