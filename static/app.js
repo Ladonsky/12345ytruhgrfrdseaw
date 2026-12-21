@@ -40,6 +40,12 @@ themeToggle.addEventListener('click', () => {
 });
 
 applyTheme(readSavedTheme());
+const pushToggle=$('#pushToggle');
+let pushRegistration=null;
+function pushKeyBytes(value){const padded=value+'='.repeat((4-value.length%4)%4);const raw=atob(padded.replace(/-/g,'+').replace(/_/g,'/'));return Uint8Array.from(raw,c=>c.charCodeAt(0));}
+async function setupPush(){try{const config=await api('/api/push/config');if(!config.enabled||!('serviceWorker' in navigator)||!('PushManager' in window)||!('Notification' in window))return;pushRegistration=await navigator.serviceWorker.register('/sw.js');const sub=await pushRegistration.pushManager.getSubscription();pushToggle.classList.remove('hidden');pushToggle.textContent=sub?'Отключить уведомления':'Включить уведомления';pushToggle.dataset.enabled=sub?'true':'false';}catch{pushToggle.classList.add('hidden');}}
+pushToggle.addEventListener('click',async()=>{pushToggle.disabled=true;try{if(!pushRegistration)throw Error('unavailable');const existing=await pushRegistration.pushManager.getSubscription();if(existing){await api('/api/push/unsubscribe',{method:'POST',body:JSON.stringify({endpoint:existing.endpoint})});await existing.unsubscribe();pushToggle.textContent='Включить уведомления';pushToggle.dataset.enabled='false';return;}const permission=await Notification.requestPermission();if(permission!=='granted')throw Error('permission_denied');const config=await api('/api/push/config');const sub=await pushRegistration.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:pushKeyBytes(config.publicKey)});await api('/api/push/subscribe',{method:'POST',body:JSON.stringify({subscription:sub.toJSON()})});pushToggle.textContent='Отключить уведомления';pushToggle.dataset.enabled='true';}catch(e){pushToggle.textContent=e.message==='permission_denied'?'Разреши уведомления в браузере':'Не удалось включить';}finally{pushToggle.disabled=false;}});
+
 let currentUser = null;
 let authMode = 'login';
 
@@ -152,4 +158,4 @@ $('#jokeForm').addEventListener('submit',async e=>{
   finally{button.disabled=false;}
 });
 $('#refresh').addEventListener('click',refresh);
-(async()=>{await loadMe();await refresh();})();
+(async()=>{await loadMe();await refresh();await setupPush();})();

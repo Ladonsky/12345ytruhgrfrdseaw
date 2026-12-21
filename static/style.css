@@ -737,3 +737,6 @@ textarea:focus-visible {
     transition: none;
   }
 }
+
+#pushToggle[data-enabled="true"]{border-color:var(--accent-line);background:var(--accent-soft);color:var(--accent-text)}
+@media(max-width:520px){#pushToggle{font-size:11px;padding-inline:7px}}
