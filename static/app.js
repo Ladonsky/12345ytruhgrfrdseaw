@@ -109,14 +109,15 @@ $('#profileForm').addEventListener('submit',async e=>{
   e.preventDefault();
   const button=$('#profileSave');
   button.disabled=true;
-  const payload={username:$('#profileUsername').value.trim(),email:$('#profileEmail').value.trim()};
+  const payload={username:$('#profileUsername').value.trim(),email:$('#profileEmail').value.trim(),currentPassword:$('#profileCurrentPassword').value};
   try{
     const result=await api('/api/me',{method:'PATCH',body:JSON.stringify(payload)});
     updateUser(result.user);
+    $('#profileCurrentPassword').value='';
     profileDialog.close();
     showMessage($('#composeMessage'),'Профиль обновлён.');
   }catch(err){
-    const messages={authentication_required:'Сессия истекла. Войди снова.',email_already_registered:'Этот email уже используется.',invalid_email:'Проверь email.',username_2_to_40:'Имя должно содержать от 2 до 40 символов.'};
+    const messages={authentication_required:'Сессия истекла. Войди снова.',email_already_registered:'Этот email уже используется.',invalid_email:'Проверь email.',current_password_required:'Для смены email введи текущий пароль.',invalid_current_password:'Текущий пароль неверный.',username_2_to_40:'Имя должно содержать от 2 до 40 символов.'};
     showMessage($('#profileMessage'),messages[err.message]||readableError(err.message),true);
   }finally{button.disabled=false;}
 });
