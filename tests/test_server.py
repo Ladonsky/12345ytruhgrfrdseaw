@@ -3,6 +3,32 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 
+
+class FakePostgresCursor:
+    rowcount = 1
+    def fetchone(self):
+        return {"joke_id": 42}
+
+class FakePostgresConnection:
+    def __init__(self):
+        self.sql = None
+        self.params = None
+    def execute(self, sql, params=()):
+        self.sql = sql
+        self.params = params
+        return FakePostgresCursor()
+
+class PostgresAdapterTests(unittest.TestCase):
+    def test_image_insert_returns_joke_id_not_missing_id_column(self):
+        from server import PGConnection
+        raw = FakePostgresConnection()
+        cursor = PGConnection(raw).execute(
+            "INSERT INTO joke_images(joke_id,mime_type,image_data) VALUES(?,?,?) RETURNING joke_id",
+            (42, "image/png", b"png-data"),
+        )
+        self.assertEqual(raw.sql, "INSERT INTO joke_images(joke_id,mime_type,image_data) VALUES(%s,%s,%s) RETURNING joke_id")
+        self.assertEqual(cursor.fetchone(), {"joke_id": 42})
+
 class ServerIntegrationTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
