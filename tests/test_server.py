@@ -78,6 +78,28 @@ class ServerIntegrationTests(unittest.TestCase):
         status, _, body = self.request('/api/me', 'PATCH', {'email':'no-session@example.com','username':'NoSession'})
         self.assertEqual(status, 401)
 
+
+    def test_joke_image_upload_and_inline_delivery(self):
+        import base64
+        png = bytes.fromhex('89504e470d0a1a0a') + b'test-image-bytes'
+        payload = {'text':'Шутка с картинкой','imageType':'image/png','imageData':base64.b64encode(png).decode()}
+        status, _, body = self.request('/api/jokes', 'POST', payload)
+        self.assertEqual(status, 201)
+        joke = json.loads(body)
+        self.assertTrue(joke['hasImage'])
+        status, headers, body = self.request(f"/api/jokes/{joke['id']}/image")
+        self.assertEqual(status, 200)
+        self.assertEqual(headers.get_content_type(), 'image/png')
+        self.assertEqual(headers.get('Content-Disposition'), 'inline')
+        self.assertEqual(body, png)
+
+    def test_joke_image_rejects_mime_signature_mismatch(self):
+        import base64
+        payload = {'text':'Неверная картинка','imageType':'image/png','imageData':base64.b64encode(b'not-a-png').decode()}
+        status, _, body = self.request('/api/jokes', 'POST', payload)
+        self.assertEqual(status, 422)
+        self.assertEqual(json.loads(body)['error'], 'invalid_image')
+
     def test_production_refuses_sqlite_fallback(self):
         env = os.environ.copy()
         env.pop('DATABASE_URL', None)
