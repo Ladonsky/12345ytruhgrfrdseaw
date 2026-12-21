@@ -58,6 +58,7 @@ function updateUser(user) {
   currentUser=user;
   $('#userLabel').textContent=user ? user.username : 'Гость';
   $('#authOpen').classList.toggle('hidden',!!user);
+  $('#profileOpen').classList.toggle('hidden',!user);
   $('#logout').classList.toggle('hidden',!user);
   $('#authorHint').textContent=user ? `Автор: ${user.username}` : 'Автор: Николай';
 }
@@ -95,6 +96,30 @@ function setAuthMode(mode) {
   showMessage($('#authMessage'),'');
 }
 $('#authOpen').addEventListener('click',()=>{setAuthMode('login');authDialog.showModal();});
+const profileDialog = $('#profileDialog');
+$('#profileOpen').addEventListener('click',()=>{
+  if(!currentUser)return;
+  $('#profileId').textContent='ID аккаунта: '+currentUser.id;
+  $('#profileUsername').value=currentUser.username || '';
+  $('#profileEmail').value=currentUser.email || '';
+  showMessage($('#profileMessage'),'');
+  profileDialog.showModal();
+});
+$('#profileForm').addEventListener('submit',async e=>{
+  e.preventDefault();
+  const button=$('#profileSave');
+  button.disabled=true;
+  const payload={username:$('#profileUsername').value.trim(),email:$('#profileEmail').value.trim()};
+  try{
+    const result=await api('/api/me',{method:'PATCH',body:JSON.stringify(payload)});
+    updateUser(result.user);
+    profileDialog.close();
+    showMessage($('#composeMessage'),'Профиль обновлён.');
+  }catch(err){
+    const messages={authentication_required:'Сессия истекла. Войди снова.',email_already_registered:'Этот email уже используется.',invalid_email:'Проверь email.',username_2_to_40:'Имя должно содержать от 2 до 40 символов.'};
+    showMessage($('#profileMessage'),messages[err.message]||readableError(err.message),true);
+  }finally{button.disabled=false;}
+});
 $('#loginTab').addEventListener('click',()=>setAuthMode('login'));
 $('#registerTab').addEventListener('click',()=>setAuthMode('register'));
 $('#authForm').addEventListener('submit',async e=>{e.preventDefault();const button=$('#authSubmit');button.disabled=true;const payload={email:$('#email').value.trim(),password:$('#password').value};if(authMode==='register')payload.username=$('#username').value.trim();try{const result=await api(authMode==='register'?'/api/register':'/api/login',{method:'POST',body:JSON.stringify(payload)});updateUser(result.user);authDialog.close();$('#authForm').reset();await refresh();}catch(err){showMessage($('#authMessage'),readableError(err.message),true);}finally{button.disabled=false;}});
