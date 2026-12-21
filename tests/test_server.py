@@ -58,9 +58,18 @@ class ServerIntegrationTests(unittest.TestCase):
         status, _, _ = self.request(f'/api/jokes/{joke_id}/comments', 'POST', {'text':'Смешно!'})
         self.assertEqual(status, 201)
 
+    def test_production_refuses_sqlite_fallback(self):
+        env = os.environ.copy()
+        env.pop('DATABASE_URL', None)
+        env['REQUIRE_DATABASE'] = 'true'
+        code = 'import server;\nwith server.db(): pass'
+        result = subprocess.run([sys.executable, '-c', code], cwd=ROOT, env=env, capture_output=True, text=True, timeout=5)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn('DATABASE_URL is required', result.stderr)
+
     def test_health_and_duplicate_email(self):
         status, _, body = self.request('/api/health')
-        self.assertEqual(status, 200); self.assertTrue(json.loads(body)['ok'])
+        self.assertEqual(status, 200); self.assertTrue(json.loads(body)['ok']); self.assertEqual(json.loads(body)['database'], 'sqlite')
         status, _, _ = self.request('/api/register', 'POST', {'email':'duplicate@example.com','username':'Tester2','password':'long-password-123'})
         self.assertEqual(status, 201)
         status, _, _ = self.request('/api/register', 'POST', {'email':'duplicate@example.com','username':'Tester3','password':'long-password-123'})
