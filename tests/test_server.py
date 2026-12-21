@@ -62,7 +62,7 @@ class ServerIntegrationTests(unittest.TestCase):
         status, _, body = self.request('/api/register', 'POST', {'email':'profile@example.com','username':'ProfileUser','password':'long-password-123'})
         self.assertEqual(status, 201)
         user_id = json.loads(body)['user']['id']
-        status, _, body = self.request('/api/me', 'PATCH', {'email':'updated-profile@example.com','username':'UpdatedUser'})
+        status, _, body = self.request('/api/me', 'PATCH', {'email':'updated-profile@example.com','username':'UpdatedUser','currentPassword':'long-password-123'})
         self.assertEqual(status, 200)
         updated = json.loads(body)['user']
         self.assertEqual(updated['id'], user_id)
