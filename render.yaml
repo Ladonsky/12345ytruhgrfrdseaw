@@ -11,9 +11,5 @@ services:
         sync: false
       - key: COOKIE_SECURE
         value: "1"
-      - key: DATABASE_PATH
-        value: /var/data/nikolai.sqlite3
-    disk:
-      name: nikolai-data
-      mountPath: /var/data
-      sizeGB: 1
+      - key: DATABASE_URL
+        sync: false
