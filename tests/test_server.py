@@ -66,6 +66,11 @@ class ServerIntegrationTests(unittest.TestCase):
             status, headers, body = self.request(path)
             self.assertEqual(status, 200); self.assertIn(marker, body)
             if path == '/':
+                self.assertIn(b'id="jokeImage"', body)
+            if path == '/style.css':
+                self.assertIn(b'#jokeImage::file-selector-button', body)
+                self.assertIn(b'background: var(--accent)', body)
+            if path == '/':
                 self.assertIn("img-src 'self' data: blob:", headers.get('Content-Security-Policy', ''))
 
     def test_register_login_vote_comment(self):
