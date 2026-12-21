@@ -72,6 +72,7 @@ function renderJoke(joke) {
   $('.author',node).textContent=joke.author;
   $('time',node).textContent=new Date(joke.createdAt*1000).toLocaleString('ru-RU',{dateStyle:'short',timeStyle:'short'});
   $('.joke-text',node).textContent=joke.text;
+  if(joke.hasImage){const image=$('.joke-image',node);image.src='/api/jokes/'+joke.id+'/image';image.classList.remove('hidden');}
   $('.average',node).textContent=joke.average ?? '—';
   $('.vote-count',node).textContent=`${joke.votes} оценок`;
   const scores=$('.score-buttons',node);
@@ -125,6 +126,28 @@ $('#loginTab').addEventListener('click',()=>setAuthMode('login'));
 $('#registerTab').addEventListener('click',()=>setAuthMode('register'));
 $('#authForm').addEventListener('submit',async e=>{e.preventDefault();const button=$('#authSubmit');button.disabled=true;const payload={email:$('#email').value.trim(),password:$('#password').value};if(authMode==='register')payload.username=$('#username').value.trim();try{const result=await api(authMode==='register'?'/api/register':'/api/login',{method:'POST',body:JSON.stringify(payload)});updateUser(result.user);authDialog.close();$('#authForm').reset();await refresh();}catch(err){showMessage($('#authMessage'),readableError(err.message),true);}finally{button.disabled=false;}});
 $('#logout').addEventListener('click',async()=>{try{await api('/api/logout',{method:'POST',body:'{}'});updateUser(null);await refresh();}catch{}});
-$('#jokeForm').addEventListener('submit',async e=>{e.preventDefault();const button=$('button[type="submit"]',e.currentTarget);button.disabled=true;try{await api('/api/jokes',{method:'POST',body:JSON.stringify({text:$('#jokeText').value})});$('#jokeText').value='';showMessage($('#composeMessage'),'Шутка опубликована!');await refresh();}catch(err){showMessage($('#composeMessage'),readableError(err.message),true);}finally{button.disabled=false;}});
+const jokeImageInput=$('#jokeImage');
+const imagePreview=$('#imagePreview');
+let previewUrl=null;
+jokeImageInput.addEventListener('change',()=>{
+  if(previewUrl)URL.revokeObjectURL(previewUrl);
+  previewUrl=null;imagePreview.classList.add('hidden');imagePreview.removeAttribute('src');
+  const file=jokeImageInput.files[0];if(!file)return;
+  if(!['image/jpeg','image/png','image/webp'].includes(file.type)||file.size>4*1024*1024){jokeImageInput.value='';showMessage($('#composeMessage'),'Выбери JPG, PNG или WebP до 4 МБ.',true);return;}
+  previewUrl=URL.createObjectURL(file);imagePreview.src=previewUrl;imagePreview.classList.remove('hidden');showMessage($('#composeMessage'),'');
+});
+function fileAsBase64(file){return new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(String(reader.result).split(',',2)[1]);reader.onerror=()=>reject(new Error('image_read_failed'));reader.readAsDataURL(file);});}
+$('#jokeForm').addEventListener('submit',async e=>{
+  e.preventDefault();const button=$('button[type="submit"]',e.currentTarget);button.disabled=true;
+  try{
+    const file=jokeImageInput.files[0],payload={text:$('#jokeText').value};
+    if(file){payload.imageData=await fileAsBase64(file);payload.imageType=file.type;}
+    await api('/api/jokes',{method:'POST',body:JSON.stringify(payload)});
+    $('#jokeText').value='';jokeImageInput.value='';
+    if(previewUrl)URL.revokeObjectURL(previewUrl);previewUrl=null;imagePreview.removeAttribute('src');imagePreview.classList.add('hidden');
+    showMessage($('#composeMessage'),'Публикация добавлена.');await refresh();
+  }catch(err){showMessage($('#composeMessage'),err.message==='invalid_image'?'Изображение не прошло проверку. Выбери JPG, PNG или WebP до 4 МБ.':readableError(err.message),true);}
+  finally{button.disabled=false;}
+});
 $('#refresh').addEventListener('click',refresh);
 (async()=>{await loadMe();await refresh();})();
