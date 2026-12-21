@@ -1,4 +1,4 @@
-import hashlib, hmac, json, os, re, secrets, sqlite3, time, uuid
+import base64, binascii, hashlib, hmac, json, os, re, secrets, sqlite3, time, uuid
  
 try:
     import psycopg
@@ -22,7 +22,8 @@ DB_PATH = os.environ.get("DATABASE_PATH", str(ROOT / "data" / "nikolai.sqlite3")
 SECRET = os.environ.get("APP_SECRET") or secrets.token_urlsafe(48)
 ADMIN_PASSWORD = os.environ.get("ADMIN_PASSWORD", "")
 PORT = int(os.environ.get("PORT", "8080"))
-MAX_BODY = 16_384
+MAX_BODY = 6 * 1024 * 1024
+MAX_IMAGE_BYTES = 4 * 1024 * 1024
 COOKIE_SECURE = os.environ.get("COOKIE_SECURE", "0") == "1"
 REQUIRE_DATABASE = os.environ.get("REQUIRE_DATABASE", "").strip().lower() in ("1", "true", "yes")
 
@@ -157,6 +158,7 @@ def init_db():
               created_at BIGINT NOT NULL
             );
             CREATE INDEX IF NOT EXISTS comments_joke_id ON comments(joke_id, id);
+            CREATE TABLE IF NOT EXISTS joke_images (joke_id BIGINT PRIMARY KEY REFERENCES jokes(id) ON DELETE CASCADE, mime_type TEXT NOT NULL CHECK(mime_type IN ('image/jpeg','image/png','image/webp')), image_data BYTEA NOT NULL);
             """)
         else:
             c.executescript("""
@@ -191,6 +193,7 @@ def init_db():
               created_at INTEGER NOT NULL
             );
             CREATE INDEX IF NOT EXISTS comments_joke_id ON comments(joke_id, id);
+            CREATE TABLE IF NOT EXISTS joke_images (joke_id INTEGER PRIMARY KEY REFERENCES jokes(id) ON DELETE CASCADE, mime_type TEXT NOT NULL CHECK(mime_type IN ('image/jpeg','image/png','image/webp')), image_data BLOB NOT NULL);
             """)
         # Remove only untouched demo jokes from earlier versions; keep all user activity.
         demo_texts = (
@@ -231,7 +234,7 @@ def joke_dto(c, row, voter=None):
     avg = stats["avg"]
     return {"id":jid,"author":row["author"],"text":row["body"],"createdAt":row["created_at"],
             "average":round(avg,2) if avg is not None else None,"votes":stats["n"],"voted":voted,
-            "comments":[{"id":x["id"],"text":x["body"],"createdAt":x["created_at"]} for x in comments]}
+            "comments":[{"id":x["id"],"text":x["body"],"createdAt":x["created_at"]} for x in comments], "hasImage":c.execute("SELECT 1 FROM joke_images WHERE joke_id=?",(jid,)).fetchone() is not None}
 
 class App(BaseHTTPRequestHandler):
     server_version = "NikolaiLOL/1.0"
@@ -318,6 +321,14 @@ class App(BaseHTTPRequestHandler):
         if path=="/api/me":
             user=self.user()
             return self.send_json({"user":user})
+        image_match=re.fullmatch(r"/api/jokes/(\\d+)/image",path)
+        if image_match:
+            with db() as c:
+                image_row=c.execute("SELECT mime_type,image_data FROM joke_images WHERE joke_id=?",(int(image_match.group(1)),)).fetchone()
+            if not image_row: return self.send_json({"error":"image_not_found"},404)
+            self.send_headers(200,image_row["mime_type"],extra=[("Content-Disposition","inline")])
+            self.wfile.write(bytes(image_row["image_data"]))
+            return
         if path.startswith("/api/"):
             user=self.user()
             vid,cookie=self.visitor()
@@ -414,8 +425,20 @@ class App(BaseHTTPRequestHandler):
                 if not isinstance(author,str) or not isinstance(body,str): return self.send_json({"error":"invalid_fields"},400)
                 author=author.strip();body=body.strip()
                 if not 1<=len(author)<=80 or not 5<=len(body)<=1500: return self.send_json({"error":"validation_failed"},422)
+                image_data=data.get("imageData")
+                image_type=data.get("imageType")
+                image_bytes=None
+                if image_data is not None or image_type is not None:
+                    if not isinstance(image_data,str) or image_type not in ("image/jpeg","image/png","image/webp"):
+                        return self.send_json({"error":"invalid_image"},422)
+                    try: image_bytes=base64.b64decode(image_data,validate=True)
+                    except (binascii.Error,ValueError): return self.send_json({"error":"invalid_image"},422)
+                    valid={"image/jpeg":image_bytes.startswith(bytes.fromhex("ffd8ff")),"image/png":image_bytes.startswith(bytes.fromhex("89504e470d0a1a0a")),"image/webp":len(image_bytes)>=12 and image_bytes[:4]==b"RIFF" and image_bytes[8:12]==b"WEBP"}
+                    if not image_bytes or len(image_bytes)>MAX_IMAGE_BYTES or not valid[image_type]:
+                        return self.send_json({"error":"invalid_image"},422)
                 with db() as c:
                     cur=c.execute("INSERT INTO jokes(author,body,created_at) VALUES(?,?,?)",(author,body,int(time.time())))
+                    if image_bytes is not None: c.execute("INSERT INTO joke_images(joke_id,mime_type,image_data) VALUES(?,?,?)",(cur.lastrowid,image_type,image_bytes))
                     row=c.execute("SELECT * FROM jokes WHERE id=?",(cur.lastrowid,)).fetchone()
                     dto=joke_dto(c,row)
                 vid,cookie=self.visitor()
