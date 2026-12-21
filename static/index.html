@@ -11,7 +11,7 @@
 <body>
   <header class="topbar">
     <a class="brand" href="/" aria-label="Николай LOL">Николай<span>.LOL</span></a>
-    <div class="top-actions"><span id="userLabel" class="user-label">Гость</span><button id="themeToggle" class="button button-quiet theme-toggle" type="button" aria-label="Сменить тему. Сейчас выбрана Бумага" title="Тема: Бумага"><span class="theme-mark" aria-hidden="true">◐</span><span class="theme-name">Бумага</span></button><button id="authOpen" class="button button-quiet">Войти</button><button id="logout" class="button button-quiet hidden">Выйти</button></div>
+    <div class="top-actions"><span id="userLabel" class="user-label">Гость</span><button id="profileOpen" class="button button-quiet hidden" type="button">Профиль</button><button id="themeToggle" class="button button-quiet theme-toggle" type="button" aria-label="Сменить тему. Сейчас выбрана Бумага" title="Тема: Бумага"><span class="theme-mark" aria-hidden="true">◐</span><span class="theme-name">Бумага</span></button><button id="authOpen" class="button button-quiet">Войти</button><button id="logout" class="button button-quiet hidden">Выйти</button></div>
   </header>
   <main class="wrap">
     <section class="hero">
@@ -21,12 +21,27 @@
     </section>
     <section class="compose panel">
       <div class="section-heading"><h2>Новая шутка</h2></div>
-      <form id="jokeForm"><label for="jokeText">Текст</label><textarea id="jokeText" minlength="5" maxlength="1500" placeholder="Напиши свою шутку…" required></textarea><div class="form-bottom"><small id="authorHint">Автор: Николай</small><button class="button button-primary" type="submit">Опубликовать</button></div></form>
+      <form id="jokeForm"><label for="jokeText">Текст</label><textarea id="jokeText" minlength="5" maxlength="1500" placeholder="Напиши свою шутку…" required></textarea><label for="jokeImage">Изображение (необязательно)</label><input id="jokeImage" type="file" accept="image/jpeg,image/png,image/webp"><img id="imagePreview" class="image-preview hidden" alt="Предпросмотр изображения"><div class="form-bottom"><small id="authorHint">Автор: Николай</small><button class="button button-primary" type="submit">Опубликовать</button></div></form>
       <p id="composeMessage" class="message" aria-live="polite"></p>
     </section>
     <section class="feed-section"><div class="section-heading"><h2>Лента</h2><button id="refresh" class="button button-quiet">Обновить</button></div><div id="feed" class="feed"><div class="loading">Загружаем шутки…</div></div></section>
   </main>
   <dialog id="authDialog" class="dialog"><form method="dialog" class="dialog-head"><h2 id="authTitle">Войти</h2><button class="close" aria-label="Закрыть">×</button></form><div class="tabs"><button id="loginTab" class="tab active" type="button">Вход</button><button id="registerTab" class="tab" type="button">Регистрация</button></div><form id="authForm"><label id="nameLabel" class="hidden" for="username">Имя</label><input id="username" class="hidden" autocomplete="nickname" minlength="2" maxlength="40" placeholder="Имя"><label for="email">Email</label><input id="email" type="email" autocomplete="email" maxlength="254" required placeholder="you@example.com"><label for="password">Пароль</label><input id="password" type="password" autocomplete="current-password" minlength="10" maxlength="256" required placeholder="Минимум 10 символов"><button id="authSubmit" class="button button-primary full" type="submit">Войти</button><p id="authMessage" class="message" aria-live="polite"></p></form></dialog>
-  <template id="jokeTemplate"><article class="joke-card"><div class="joke-meta"><span class="author"></span><time></time></div><p class="joke-text"></p><div class="rating-line"><div><strong class="average">—</strong><small class="vote-count">0 оценок</small></div><span class="rating-caption">ОЦЕНИ ОТ 1 ДО 10</span></div><div class="score-buttons" aria-label="Оценка"></div><div class="comments"><div class="comments-title">Комментарии</div><div class="comments-list"></div><form class="comment-form"><input maxlength="300" placeholder="Написать комментарий…" aria-label="Комментарий" required><button class="button button-quiet" type="submit">Отправить</button></form></div><p class="card-message message" aria-live="polite"></p></article></template>
+  <dialog id="profileDialog" class="dialog">
+    <form method="dialog" class="dialog-head"><h2>Мой профиль</h2><button class="close" aria-label="Закрыть">×</button></form>
+    <p class="profile-id" id="profileId"></p>
+    <form id="profileForm">
+      <label for="profileUsername">Имя пользователя</label>
+      <input id="profileUsername" minlength="2" maxlength="40" autocomplete="nickname" required>
+      <label for="profileEmail">Email</label>
+      <input id="profileEmail" type="email" maxlength="254" autocomplete="email" required>
+      <label for="profileCurrentPassword">Текущий пароль (если меняешь email)</label>
+      <input id="profileCurrentPassword" type="password" maxlength="256" autocomplete="current-password">
+      <button id="profileSave" class="button button-primary full" type="submit">Сохранить изменения</button>
+      <p id="profileMessage" class="message" aria-live="polite"></p>
+    </form>
+    <p class="profile-note">Изменения сохраняются в существующем аккаунте Николай.LOL.</p>
+  </dialog>
+  <template id="jokeTemplate"><article class="joke-card"><div class="joke-meta"><span class="author"></span><time></time></div><p class="joke-text"></p><img class="joke-image hidden" alt="Изображение к публикации" loading="lazy"><div class="rating-line"><div><strong class="average">—</strong><small class="vote-count">0 оценок</small></div><span class="rating-caption">ОЦЕНИ ОТ 1 ДО 10</span></div><div class="score-buttons" aria-label="Оценка"></div><div class="comments"><div class="comments-title">Комментарии</div><div class="comments-list"></div><form class="comment-form"><input maxlength="300" placeholder="Написать комментарий…" aria-label="Комментарий" required><button class="button button-quiet" type="submit">Отправить</button></form></div><p class="card-message message" aria-live="polite"></p></article></template>
 </body>
 </html>
