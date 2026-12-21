@@ -21,7 +21,7 @@
     </section>
     <section class="compose panel">
       <div class="section-heading"><h2>Новая шутка</h2></div>
-      <form id="jokeForm"><label for="jokeText">Текст</label><textarea id="jokeText" minlength="5" maxlength="1500" placeholder="Напиши свою шутку…" required></textarea><div class="form-bottom"><small id="authorHint">Автор: Николай</small><button class="button button-primary" type="submit">Опубликовать</button></div></form>
+      <form id="jokeForm"><label for="jokeText">Текст</label><textarea id="jokeText" minlength="5" maxlength="1500" placeholder="Напиши свою шутку…" required></textarea><label for="jokeImage">Изображение (необязательно)</label><input id="jokeImage" type="file" accept="image/jpeg,image/png,image/webp"><img id="imagePreview" class="image-preview hidden" alt="Предпросмотр изображения"><div class="form-bottom"><small id="authorHint">Автор: Николай</small><button class="button button-primary" type="submit">Опубликовать</button></div></form>
       <p id="composeMessage" class="message" aria-live="polite"></p>
     </section>
     <section class="feed-section"><div class="section-heading"><h2>Лента</h2><button id="refresh" class="button button-quiet">Обновить</button></div><div id="feed" class="feed"><div class="loading">Загружаем шутки…</div></div></section>
@@ -42,6 +42,6 @@
     </form>
     <p class="profile-note">Изменения сохраняются в существующем аккаунте Николай.LOL.</p>
   </dialog>
-  <template id="jokeTemplate"><article class="joke-card"><div class="joke-meta"><span class="author"></span><time></time></div><p class="joke-text"></p><div class="rating-line"><div><strong class="average">—</strong><small class="vote-count">0 оценок</small></div><span class="rating-caption">ОЦЕНИ ОТ 1 ДО 10</span></div><div class="score-buttons" aria-label="Оценка"></div><div class="comments"><div class="comments-title">Комментарии</div><div class="comments-list"></div><form class="comment-form"><input maxlength="300" placeholder="Написать комментарий…" aria-label="Комментарий" required><button class="button button-quiet" type="submit">Отправить</button></form></div><p class="card-message message" aria-live="polite"></p></article></template>
+  <template id="jokeTemplate"><article class="joke-card"><div class="joke-meta"><span class="author"></span><time></time></div><p class="joke-text"></p><img class="joke-image hidden" alt="Изображение к публикации" loading="lazy"><div class="rating-line"><div><strong class="average">—</strong><small class="vote-count">0 оценок</small></div><span class="rating-caption">ОЦЕНИ ОТ 1 ДО 10</span></div><div class="score-buttons" aria-label="Оценка"></div><div class="comments"><div class="comments-title">Комментарии</div><div class="comments-list"></div><form class="comment-form"><input maxlength="300" placeholder="Написать комментарий…" aria-label="Комментарий" required><button class="button button-quiet" type="submit">Отправить</button></form></div><p class="card-message message" aria-live="polite"></p></article></template>
 </body>
 </html>
