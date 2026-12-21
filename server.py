@@ -246,7 +246,7 @@ class App(BaseHTTPRequestHandler):
         self.send_header("Content-Type", content_type)
         self.send_header("X-Content-Type-Options", "nosniff")
         self.send_header("Referrer-Policy", "strict-origin-when-cross-origin")
-        self.send_header("Content-Security-Policy", "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; base-uri 'none'; frame-ancestors 'none'")
+        self.send_header("Content-Security-Policy", "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self'; base-uri 'none'; frame-ancestors 'none'")
         self.send_header("Cache-Control", "no-store")
         if extra:
             for k,v in extra: self.send_header(k,v)
@@ -438,7 +438,7 @@ class App(BaseHTTPRequestHandler):
                         return self.send_json({"error":"invalid_image"},422)
                 with db() as c:
                     cur=c.execute("INSERT INTO jokes(author,body,created_at) VALUES(?,?,?)",(author,body,int(time.time())))
-                    if image_bytes is not None: c.execute("INSERT INTO joke_images(joke_id,mime_type,image_data) VALUES(?,?,?)",(cur.lastrowid,image_type,image_bytes))
+                    if image_bytes is not None: c.execute("INSERT INTO joke_images(joke_id,mime_type,image_data) VALUES(?,?,?) RETURNING joke_id",(cur.lastrowid,image_type,image_bytes)).fetchone()
                     row=c.execute("SELECT * FROM jokes WHERE id=?",(cur.lastrowid,)).fetchone()
                     dto=joke_dto(c,row)
                 vid,cookie=self.visitor()
@@ -476,7 +476,8 @@ class App(BaseHTTPRequestHandler):
             return self.send_json({"error":"not_found"},404)
         except PermissionError as e: return self.send_json({"error":str(e)},403)
         except (ValueError, json.JSONDecodeError): return self.send_json({"error":"invalid_request"},400)
-        except Exception:
+        except Exception as exc:
+            print(json.dumps({"event":"api_error","path":path,"error":type(exc).__name__}),flush=True)
             return self.send_json({"error":"internal_error"},500)
 
     def do_PATCH(self):
