@@ -1,5 +1,5 @@
 import hashlib, hmac, json, os, re, secrets, sqlite3, time, uuid
-from contextlib import contextmanager
+\ntry:\n    import psycopg\n    from psycopg.rows import dict_row\nexcept ImportError:\n    psycopg = None\n    dict_row = None\nfrom contextlib import contextmanager
 from http import cookies
 from http.server import ThreadingHTTPServer, BaseHTTPRequestHandler
 from pathlib import Path
@@ -18,54 +18,169 @@ PORT = int(os.environ.get("PORT", "8080"))
 MAX_BODY = 16_384
 COOKIE_SECURE = os.environ.get("COOKIE_SECURE", "0") == "1"
 
+class PGCursor:
+    def __init__(self, cursor):
+        self.cursor = cursor
+        self._insert_row = None
+
+    @property
+    def rowcount(self):
+        return self.cursor.rowcount
+
+    @property
+    def lastrowid(self):
+        if self._insert_row is None:
+            self._insert_row = self.cursor.fetchone()
+        return self._insert_row["id"] if self._insert_row else None
+
+    def fetchone(self):
+        if self._insert_row is not None:
+            row, self._insert_row = self._insert_row, None
+            return row
+        return self.cursor.fetchone()
+
+    def fetchall(self):
+        rows = self.cursor.fetchall()
+        if self._insert_row is not None:
+            rows.insert(0, self._insert_row)
+            self._insert_row = None
+        return rows
+
+class PGConnection:
+    def __init__(self, conn):
+        self.conn = conn
+
+    def execute(self, sql, params=()):
+        sql = sql.strip()
+        if sql.upper().startswith("PRAGMA "):
+            return PGCursor(self.conn.execute("SELECT 1"))
+        if sql.upper() == "BEGIN IMMEDIATE":
+            sql = "BEGIN"
+        sql = sql.replace("INSERT OR IGNORE INTO", "INSERT INTO")
+        if "INSERT OR IGNORE INTO" in sql.upper():
+            sql += " ON CONFLICT DO NOTHING"
+        is_insert = sql.upper().startswith("INSERT ") and " RETURNING " not in sql.upper()
+        if is_insert:
+            sql += " RETURNING id"
+        cur = self.conn.execute(sql.replace("?", "%s"), params)
+        wrapped = PGCursor(cur)
+        if is_insert and cur.rowcount:
+            wrapped._insert_row = cur.fetchone()
+        return wrapped
+
+    def executescript(self, script):
+        for statement in script.split(";"):
+            if statement.strip():
+                self.execute(statement)
+
+    def commit(self):
+        self.conn.commit()
+
+    def rollback(self):
+        self.conn.rollback()
+
+    def close(self):
+        self.conn.close()
+
 @contextmanager
 def db():
-    Path(DB_PATH).parent.mkdir(parents=True, exist_ok=True)
-    conn = sqlite3.connect(DB_PATH, timeout=10, isolation_level=None)
-    conn.row_factory = sqlite3.Row
-    conn.execute("PRAGMA foreign_keys=ON")
-    conn.execute("PRAGMA journal_mode=WAL")
-    conn.execute("PRAGMA busy_timeout=10000")
-    try:
-        yield conn
-    finally:
-        conn.close()
+    database_url = os.environ.get("DATABASE_URL", "").strip()
+    if database_url:
+        if psycopg is None:
+            raise RuntimeError("psycopg is required when DATABASE_URL is configured")
+        raw = psycopg.connect(database_url, row_factory=dict_row, connect_timeout=10)
+        conn = PGConnection(raw)
+        try:
+            yield conn
+            raw.commit()
+        except Exception:
+            raw.rollback()
+            raise
+        finally:
+            raw.close()
+    else:
+        Path(DB_PATH).parent.mkdir(parents=True, exist_ok=True)
+        conn = sqlite3.connect(DB_PATH, timeout=10, isolation_level=None)
+        conn.row_factory = sqlite3.Row
+        conn.execute("PRAGMA foreign_keys=ON")
+        conn.execute("PRAGMA journal_mode=WAL")
+        conn.execute("PRAGMA busy_timeout=10000")
+        try:
+            yield conn
+        finally:
+            conn.close()
 
 def init_db():
     with db() as c:
-        c.executescript("""
-        CREATE TABLE IF NOT EXISTS jokes (
-          id INTEGER PRIMARY KEY AUTOINCREMENT,
-          author TEXT NOT NULL CHECK(length(author) BETWEEN 1 AND 80),
-          body TEXT NOT NULL CHECK(length(body) BETWEEN 5 AND 1500),
-          created_at INTEGER NOT NULL,
-          deleted_at INTEGER
-        );
-        CREATE TABLE IF NOT EXISTS users (
-          id INTEGER PRIMARY KEY AUTOINCREMENT,
-          email TEXT NOT NULL COLLATE NOCASE UNIQUE,
-          username TEXT NOT NULL CHECK(length(username) BETWEEN 2 AND 40),
-          password_hash TEXT NOT NULL,
-          created_at INTEGER NOT NULL
-        );
-        CREATE TABLE IF NOT EXISTS votes (
-          id INTEGER PRIMARY KEY AUTOINCREMENT,
-          joke_id INTEGER NOT NULL REFERENCES jokes(id) ON DELETE CASCADE,
-          voter_hash TEXT NOT NULL,
-          score INTEGER NOT NULL CHECK(score BETWEEN 1 AND 10),
-          created_at INTEGER NOT NULL,
-          UNIQUE(joke_id, voter_hash)
-        );
-        CREATE INDEX IF NOT EXISTS votes_joke_id ON votes(joke_id);
-        CREATE INDEX IF NOT EXISTS jokes_created_id ON jokes(created_at DESC, id DESC);
-        CREATE TABLE IF NOT EXISTS comments (
-          id INTEGER PRIMARY KEY AUTOINCREMENT,
-          joke_id INTEGER NOT NULL REFERENCES jokes(id) ON DELETE CASCADE,
-          body TEXT NOT NULL CHECK(length(body) BETWEEN 1 AND 300),
-          created_at INTEGER NOT NULL
-        );
-        CREATE INDEX IF NOT EXISTS comments_joke_id ON comments(joke_id, id);
-        """)
+        if os.environ.get("DATABASE_URL", "").strip():
+            c.executescript("""
+            CREATE TABLE IF NOT EXISTS jokes (
+              id BIGINT GENERATED BY DEFAULT AS IDENTITY PRIMARY KEY,
+              author TEXT NOT NULL CHECK(length(author) BETWEEN 1 AND 80),
+              body TEXT NOT NULL CHECK(length(body) BETWEEN 5 AND 1500),
+              created_at BIGINT NOT NULL,
+              deleted_at BIGINT
+            );
+            CREATE TABLE IF NOT EXISTS users (
+              id BIGINT GENERATED BY DEFAULT AS IDENTITY PRIMARY KEY,
+              email TEXT NOT NULL,
+              username TEXT NOT NULL CHECK(length(username) BETWEEN 2 AND 40),
+              password_hash TEXT NOT NULL,
+              created_at BIGINT NOT NULL
+            );
+            CREATE UNIQUE INDEX IF NOT EXISTS users_email_lower_unique ON users(lower(email));
+            CREATE TABLE IF NOT EXISTS votes (
+              id BIGINT GENERATED BY DEFAULT AS IDENTITY PRIMARY KEY,
+              joke_id BIGINT NOT NULL REFERENCES jokes(id) ON DELETE CASCADE,
+              voter_hash TEXT NOT NULL,
+              score INTEGER NOT NULL CHECK(score BETWEEN 1 AND 10),
+              created_at BIGINT NOT NULL,
+              UNIQUE(joke_id, voter_hash)
+            );
+            CREATE INDEX IF NOT EXISTS votes_joke_id ON votes(joke_id);
+            CREATE INDEX IF NOT EXISTS jokes_created_id ON jokes(created_at DESC, id DESC);
+            CREATE TABLE IF NOT EXISTS comments (
+              id BIGINT GENERATED BY DEFAULT AS IDENTITY PRIMARY KEY,
+              joke_id BIGINT NOT NULL REFERENCES jokes(id) ON DELETE CASCADE,
+              body TEXT NOT NULL CHECK(length(body) BETWEEN 1 AND 300),
+              created_at BIGINT NOT NULL
+            );
+            CREATE INDEX IF NOT EXISTS comments_joke_id ON comments(joke_id, id);
+            """)
+        else:
+            c.executescript("""
+            CREATE TABLE IF NOT EXISTS jokes (
+              id INTEGER PRIMARY KEY AUTOINCREMENT,
+              author TEXT NOT NULL CHECK(length(author) BETWEEN 1 AND 80),
+              body TEXT NOT NULL CHECK(length(body) BETWEEN 5 AND 1500),
+              created_at INTEGER NOT NULL,
+              deleted_at INTEGER
+            );
+            CREATE TABLE IF NOT EXISTS users (
+              id INTEGER PRIMARY KEY AUTOINCREMENT,
+              email TEXT NOT NULL COLLATE NOCASE UNIQUE,
+              username TEXT NOT NULL CHECK(length(username) BETWEEN 2 AND 40),
+              password_hash TEXT NOT NULL,
+              created_at INTEGER NOT NULL
+            );
+            CREATE TABLE IF NOT EXISTS votes (
+              id INTEGER PRIMARY KEY AUTOINCREMENT,
+              joke_id INTEGER NOT NULL REFERENCES jokes(id) ON DELETE CASCADE,
+              voter_hash TEXT NOT NULL,
+              score INTEGER NOT NULL CHECK(score BETWEEN 1 AND 10),
+              created_at INTEGER NOT NULL,
+              UNIQUE(joke_id, voter_hash)
+            );
+            CREATE INDEX IF NOT EXISTS votes_joke_id ON votes(joke_id);
+            CREATE INDEX IF NOT EXISTS jokes_created_id ON jokes(created_at DESC, id DESC);
+            CREATE TABLE IF NOT EXISTS comments (
+              id INTEGER PRIMARY KEY AUTOINCREMENT,
+              joke_id INTEGER NOT NULL REFERENCES jokes(id) ON DELETE CASCADE,
+              body TEXT NOT NULL CHECK(length(body) BETWEEN 1 AND 300),
+              created_at INTEGER NOT NULL
+            );
+            CREATE INDEX IF NOT EXISTS comments_joke_id ON comments(joke_id, id);
+            """)
         # Remove only untouched demo jokes from earlier versions; keep all user activity.
         demo_texts = (
             "Я настолько экономный, что когда мне говорят «держи себя в руках», я отвечаю: руки платные?",
@@ -204,8 +319,8 @@ class App(BaseHTTPRequestHandler):
                     extra=[cookie] if cookie else None
                     return self.send_json({"items":items,"nextBefore":items[-1]["id"] if len(items)==limit else None},extra=extra)
                 if path=="/api/stats":
-                    total=c.execute("SELECT COUNT(*) FROM jokes WHERE deleted_at IS NULL").fetchone()[0]
-                    votes=c.execute("SELECT COUNT(*) FROM votes v JOIN jokes j ON j.id=v.joke_id WHERE j.deleted_at IS NULL").fetchone()[0]
+                    total=c.execute("SELECT COUNT(*) AS n FROM jokes WHERE deleted_at IS NULL").fetchone()["n"]
+                    votes=c.execute("SELECT COUNT(*) AS n FROM votes v JOIN jokes j ON j.id=v.joke_id WHERE j.deleted_at IS NULL").fetchone()["n"]
                     avg=c.execute("SELECT AVG(v.score) FROM votes v JOIN jokes j ON j.id=v.joke_id WHERE j.deleted_at IS NULL").fetchone()[0]
                     best=c.execute("SELECT j.*,AVG(v.score) a,COUNT(v.id) n FROM jokes j JOIN votes v ON v.joke_id=j.id WHERE j.deleted_at IS NULL GROUP BY j.id HAVING n>0 ORDER BY a DESC,n DESC,j.id ASC LIMIT 1").fetchone()
                     worst=c.execute("SELECT j.*,AVG(v.score) a,COUNT(v.id) n FROM jokes j JOIN votes v ON v.joke_id=j.id WHERE j.deleted_at IS NULL GROUP BY j.id HAVING n>0 ORDER BY a ASC,n DESC,j.id ASC LIMIT 1").fetchone()
@@ -245,8 +360,10 @@ class App(BaseHTTPRequestHandler):
                 try:
                     with db() as c:
                         cur=c.execute("INSERT INTO users(email,username,password_hash,created_at) VALUES(?,?,?,?)",(email,username,encoded,int(time.time())))
-                except sqlite3.IntegrityError:
-                    return self.send_json({"error":"email_already_registered"},409)
+                except Exception as exc:
+                    if isinstance(exc, sqlite3.IntegrityError) or getattr(exc, "sqlstate", None) == "23505":
+                        return self.send_json({"error":"email_already_registered"},409)
+                    raise
                 return self.send_json({"user":{"id":cur.lastrowid,"email":email,"username":username}},201,extra=[self.user_cookie(cur.lastrowid)])
             if path=="/api/login":
                 email=data.get("email"); password=data.get("password")
