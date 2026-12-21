@@ -58,6 +58,26 @@ class ServerIntegrationTests(unittest.TestCase):
         status, _, _ = self.request(f'/api/jokes/{joke_id}/comments', 'POST', {'text':'Смешно!'})
         self.assertEqual(status, 201)
 
+    def test_profile_update_uses_existing_account_and_session(self):
+        status, _, body = self.request('/api/register', 'POST', {'email':'profile@example.com','username':'ProfileUser','password':'long-password-123'})
+        self.assertEqual(status, 201)
+        user_id = json.loads(body)['user']['id']
+        status, _, body = self.request('/api/me', 'PATCH', {'email':'updated-profile@example.com','username':'UpdatedUser'})
+        self.assertEqual(status, 200)
+        updated = json.loads(body)['user']
+        self.assertEqual(updated['id'], user_id)
+        self.assertEqual(updated['username'], 'UpdatedUser')
+        self.assertEqual(updated['email'], 'updated-profile@example.com')
+        status, _, body = self.request('/api/me')
+        self.assertEqual(status, 200)
+        self.assertEqual(json.loads(body)['user']['id'], user_id)
+
+    def test_profile_update_requires_authentication(self):
+        status, _, _ = self.request('/api/logout', 'POST', {})
+        self.assertEqual(status, 200)
+        status, _, body = self.request('/api/me', 'PATCH', {'email':'no-session@example.com','username':'NoSession'})
+        self.assertEqual(status, 401)
+
     def test_production_refuses_sqlite_fallback(self):
         env = os.environ.copy()
         env.pop('DATABASE_URL', None)
