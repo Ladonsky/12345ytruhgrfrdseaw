@@ -371,7 +371,7 @@ class App(BaseHTTPRequestHandler):
                 if not isinstance(email,str) or not isinstance(password,str) or len(password)>256:
                     return self.send_json({"error":"invalid_credentials"},401)
                 with db() as c:
-                    row=c.execute("SELECT * FROM users WHERE email=? COLLATE NOCASE",(email.strip(),)).fetchone()
+                    row=c.execute("SELECT * FROM users WHERE lower(email)=?",(email.strip().lower(),)).fetchone()
                 valid=False
                 if row:
                     try:
