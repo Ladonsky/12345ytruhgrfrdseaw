@@ -695,3 +695,45 @@ textarea:focus-visible {
 @media (max-width: 520px) { .top-actions { gap: 5px; } .user-label { max-width: 90px; } }
 
 .image-preview,.joke-image{display:block;max-width:100%;height:auto;max-height:560px;object-fit:contain;border-radius:10px;margin:12px 0 16px}.image-preview{border:1px solid var(--line);padding:4px}
+
+
+#jokeImage {
+  min-height: 52px;
+  padding: 7px;
+  border-color: var(--line-strong);
+  background: var(--surface);
+  color: var(--text);
+  cursor: pointer;
+}
+
+#jokeImage::file-selector-button {
+  margin-inline-end: 12px;
+  border: 1px solid var(--accent);
+  border-radius: 7px;
+  background: var(--accent);
+  color: #fff;
+  padding: 8px 13px;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 620;
+  cursor: pointer;
+  transition: background-color 140ms ease, border-color 140ms ease;
+}
+
+#jokeImage:hover::file-selector-button {
+  border-color: var(--accent-hover);
+  background: var(--accent-hover);
+}
+
+#jokeImage:focus-visible {
+  border-color: var(--focus);
+  outline: 3px solid var(--focus);
+  outline-offset: 3px;
+  box-shadow: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #jokeImage::file-selector-button {
+    transition: none;
+  }
+}
