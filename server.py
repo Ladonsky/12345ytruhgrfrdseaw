@@ -1,5 +1,11 @@
 import hashlib, hmac, json, os, re, secrets, sqlite3, time, uuid
-\ntry:\n    import psycopg\n    from psycopg.rows import dict_row\nexcept ImportError:\n    psycopg = None\n    dict_row = None\nfrom contextlib import contextmanager
+ 
+try:
+    import psycopg
+    from psycopg.rows import dict_row
+except ImportError:
+    psycopg = None
+    dict_row = None\nfrom contextlib import contextmanager
 from http import cookies
 from http.server import ThreadingHTTPServer, BaseHTTPRequestHandler
 from pathlib import Path
