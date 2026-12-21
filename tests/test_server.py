@@ -78,6 +78,14 @@ class ServerIntegrationTests(unittest.TestCase):
             if path == '/':
                 self.assertIn("img-src 'self' data: blob:", headers.get('Content-Security-Policy', ''))
 
+    def test_feed_hides_author_name_without_changing_api_data(self):
+        status, _, page = self.request('/')
+        self.assertEqual(status, 200)
+        self.assertNotIn(b'class="author"', page)
+        status, _, script = self.request('/app.js')
+        self.assertEqual(status, 200)
+        self.assertNotIn(b"$('.author',node)", script)
+
     def test_register_login_vote_comment(self):
         status, _, body = self.request('/api/register', 'POST', {'email':'voter@example.com','username':'Tester','password':'long-password-123'})
         self.assertEqual(status, 201)
