@@ -45,14 +45,16 @@ let authMode = 'login';
 
 async function api(path, options={}) {
   const response = await fetch(path, {credentials:'same-origin', ...options, headers:{'Content-Type':'application/json', ...(options.headers||{})}});
+  const raw = await response.text();
   let data;
-  try { data = await response.json(); } catch { data = {error:'server_response_invalid'}; }
+  try { data = JSON.parse(raw); }
+  catch { data = {error:response.status===413?'request_too_large':'server_response_invalid'}; }
   if (!response.ok) throw new Error(data.error || `http_${response.status}`);
   return data;
 }
 function showMessage(node, message, error=false) { node.textContent=message; node.classList.toggle('error',error); }
 function readableError(code) {
-  return ({email_already_registered:'Этот email уже зарегистрирован.',invalid_credentials:'Неверный email или пароль.',invalid_email:'Проверь email.',username_2_to_40_password_min_10:'Имя: 2–40 символов, пароль: минимум 10.',already_voted:'Ты уже оценивал эту шутку.',joke_not_found:'Шутка не найдена.',comment_length_1_to_300:'Комментарий должен быть до 300 символов.'})[code] || 'Не удалось выполнить действие. Попробуй ещё раз.';
+  return ({email_already_registered:'Этот email уже зарегистрирован.',invalid_credentials:'Неверный email или пароль.',invalid_email:'Проверь email.',username_2_to_40_password_min_10:'Имя: 2–40 символов, пароль: минимум 10.',already_voted:'Ты уже оценивал эту шутку.',joke_not_found:'Шутка не найдена.',comment_length_1_to_300:'Комментарий должен быть до 300 символов.',invalid_image:'Файл не распознан как JPG, PNG или WebP. Попробуй пересохранить изображение.',request_too_large:'Файл слишком большой для отправки. Уменьши его размер до 4 МБ.',http_413:'Сервер отклонил слишком большой файл. Уменьши изображение до 4 МБ.',invalid_request:'Сервер отклонил запрос. Проверь размер изображения и попробуй ещё раз.',server_response_invalid:'Сервер вернул некорректный ответ. Попробуй ещё раз.',internal_error:'Сервер не смог сохранить публикацию. Ошибка уже записана в журнал для диагностики.'})[code] || 'Не удалось выполнить действие. Попробуй ещё раз.';
 }
 function updateUser(user) {
   currentUser=user;
