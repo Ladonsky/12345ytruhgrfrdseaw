@@ -476,6 +476,20 @@ class App(BaseHTTPRequestHandler):
                 return self.send_json({"error":"username_2_to_40"},422)
             if not re.fullmatch(r"[^\s@]+@[^\s@]+\.[^\s@]+",email) or len(email)>254:
                 return self.send_json({"error":"invalid_email"},422)
+            if email != user["email"]:
+                current_password=data.get("currentPassword")
+                if not isinstance(current_password,str) or not current_password or len(current_password)>256:
+                    return self.send_json({"error":"current_password_required"},422)
+                with db() as c:
+                    password_row=c.execute("SELECT password_hash FROM users WHERE id=?",(user["id"],)).fetchone()
+                try:
+                    salt_hex,digest_hex=password_row["password_hash"].split(":",1)
+                    actual=hashlib.pbkdf2_hmac("sha256",current_password.encode(),bytes.fromhex(salt_hex),310000).hex()
+                    valid=hmac.compare_digest(actual,digest_hex)
+                except (ValueError,TypeError,KeyError):
+                    valid=False
+                if not valid:
+                    return self.send_json({"error":"invalid_current_password"},401)
             try:
                 with db() as c:
                     c.execute("UPDATE users SET username=?, email=? WHERE id=?",(username,email,user["id"]))
