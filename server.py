@@ -284,7 +284,7 @@ class App(BaseHTTPRequestHandler):
         except (ValueError, TypeError): return None
         if expiry <= int(time.time()): return None
         with db() as c:
-            row=c.execute("SELECT id,email,username FROM users WHERE id=?",(uid,)).fetchone()
+            row=c.execute("SELECT id,email,username,created_at FROM users WHERE id=?",(uid,)).fetchone()
         return dict(row) if row else None
 
     def user_cookie(self, uid):
@@ -453,6 +453,42 @@ class App(BaseHTTPRequestHandler):
             return self.send_json({"error":"not_found"},404)
         except PermissionError as e: return self.send_json({"error":str(e)},403)
         except (ValueError, json.JSONDecodeError): return self.send_json({"error":"invalid_request"},400)
+        except Exception:
+            return self.send_json({"error":"internal_error"},500)
+
+    def do_PATCH(self):
+        path=urlparse(self.path).path
+        if path!="/api/me":
+            return self.send_json({"error":"not_found"},404)
+        try:
+            self.check_origin()
+            user=self.user()
+            if not user:
+                return self.send_json({"error":"authentication_required"},401)
+            data=self.body_json()
+            username=data.get("username")
+            email=data.get("email")
+            if not isinstance(username,str) or not isinstance(email,str):
+                return self.send_json({"error":"invalid_fields"},400)
+            username=username.strip()
+            email=email.strip().lower()
+            if not 2<=len(username)<=40:
+                return self.send_json({"error":"username_2_to_40"},422)
+            if not re.fullmatch(r"[^\s@]+@[^\s@]+\.[^\s@]+",email) or len(email)>254:
+                return self.send_json({"error":"invalid_email"},422)
+            try:
+                with db() as c:
+                    c.execute("UPDATE users SET username=?, email=? WHERE id=?",(username,email,user["id"]))
+                    row=c.execute("SELECT id,email,username,created_at FROM users WHERE id=?",(user["id"],)).fetchone()
+            except Exception as exc:
+                if isinstance(exc,sqlite3.IntegrityError) or getattr(exc,"sqlstate",None)=="23505":
+                    return self.send_json({"error":"email_already_registered"},409)
+                raise
+            return self.send_json({"user":dict(row)})
+        except PermissionError as e:
+            return self.send_json({"error":str(e)},403)
+        except (ValueError,json.JSONDecodeError):
+            return self.send_json({"error":"invalid_request"},400)
         except Exception:
             return self.send_json({"error":"internal_error"},500)
 
