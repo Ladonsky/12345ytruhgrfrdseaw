@@ -61,8 +61,13 @@ class ServerIntegrationTests(unittest.TestCase):
             with self.opener.open(req, timeout=3) as r: return r.status, r.headers, r.read()
         except urllib.error.HTTPError as e: return e.code, e.headers, e.read()
 
+    def test_push_config_is_disabled_without_vapid_keys(self):
+        status, _, body = self.request('/api/push/config')
+        self.assertEqual(status, 200)
+        self.assertFalse(json.loads(body)['enabled'])
+
     def test_static_page_and_assets(self):
-        for path, marker in [('/', b'\xd0\x9d\xd0\xb8\xd0\xba\xd0\xbe\xd0\xbb\xd0\xb0\xd0\xb9'), ('/app.js', b'/api/register'), ('/style.css', b'--accent')]:
+        for path, marker in [('/', b'\xd0\x9d\xd0\xb8\xd0\xba\xd0\xbe\xd0\xbb\xd0\xb0\xd0\xb9'), ('/app.js', b'/api/register'), ('/sw.js', b'showNotification'), ('/style.css', b'--accent')]:
             status, headers, body = self.request(path)
             self.assertEqual(status, 200); self.assertIn(marker, body)
             if path == '/':
