@@ -684,3 +684,12 @@ textarea:focus-visible {
     transition: none;
   }
 }
+
+
+/* Inline account profile */
+.profile-id,
+.profile-note { color: var(--muted); font-size: 12px; }
+.profile-id { margin: 14px 0 4px; }
+.profile-note { margin: 14px 0 0; }
+#profileForm label:first-child { margin-top: 8px; }
+@media (max-width: 520px) { .top-actions { gap: 5px; } .user-label { max-width: 90px; } }
