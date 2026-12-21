@@ -321,7 +321,7 @@ class App(BaseHTTPRequestHandler):
         if path=="/api/me":
             user=self.user()
             return self.send_json({"user":user})
-        image_match=re.fullmatch(r"/api/jokes/(\\d+)/image",path)
+        image_match=re.fullmatch(r"/api/jokes/(\d+)/image",path)
         if image_match:
             with db() as c:
                 image_row=c.execute("SELECT mime_type,image_data FROM joke_images WHERE joke_id=?",(int(image_match.group(1)),)).fetchone()
