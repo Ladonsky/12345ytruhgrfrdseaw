@@ -3,6 +3,32 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 
+
+class FakePostgresCursor:
+    rowcount = 1
+    def fetchone(self):
+        return {"joke_id": 42}
+
+class FakePostgresConnection:
+    def __init__(self):
+        self.sql = None
+        self.params = None
+    def execute(self, sql, params=()):
+        self.sql = sql
+        self.params = params
+        return FakePostgresCursor()
+
+class PostgresAdapterTests(unittest.TestCase):
+    def test_image_insert_returns_joke_id_not_missing_id_column(self):
+        from server import PGConnection
+        raw = FakePostgresConnection()
+        cursor = PGConnection(raw).execute(
+            "INSERT INTO joke_images(joke_id,mime_type,image_data) VALUES(?,?,?) RETURNING joke_id",
+            (42, "image/png", b"png-data"),
+        )
+        self.assertEqual(raw.sql, "INSERT INTO joke_images(joke_id,mime_type,image_data) VALUES(%s,%s,%s) RETURNING joke_id")
+        self.assertEqual(cursor.fetchone(), {"joke_id": 42})
+
 class ServerIntegrationTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
@@ -37,8 +63,10 @@ class ServerIntegrationTests(unittest.TestCase):
 
     def test_static_page_and_assets(self):
         for path, marker in [('/', b'\xd0\x9d\xd0\xb8\xd0\xba\xd0\xbe\xd0\xbb\xd0\xb0\xd0\xb9'), ('/app.js', b'/api/register'), ('/style.css', b'--accent')]:
-            status, _, body = self.request(path)
+            status, headers, body = self.request(path)
             self.assertEqual(status, 200); self.assertIn(marker, body)
+            if path == '/':
+                self.assertIn("img-src 'self' data: blob:", headers.get('Content-Security-Policy', ''))
 
     def test_register_login_vote_comment(self):
         status, _, body = self.request('/api/register', 'POST', {'email':'voter@example.com','username':'Tester','password':'long-password-123'})
