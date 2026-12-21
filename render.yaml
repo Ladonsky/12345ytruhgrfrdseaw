@@ -3,7 +3,7 @@ services:
     name: nikolai-lol
     runtime: docker
     plan: free
-    healthCheckPath: /
+    healthCheckPath: /api/health
     envVars:
       - key: APP_SECRET
         generateValue: true
@@ -11,5 +11,7 @@ services:
         sync: false
       - key: COOKIE_SECURE
         value: "1"
+      - key: REQUIRE_DATABASE
+        value: "true"
       - key: DATABASE_URL
         sync: false
