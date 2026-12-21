@@ -5,7 +5,8 @@ try:
     from psycopg.rows import dict_row
 except ImportError:
     psycopg = None
-    dict_row = None\nfrom contextlib import contextmanager
+    dict_row = None
+from contextlib import contextmanager
 from http import cookies
 from http.server import ThreadingHTTPServer, BaseHTTPRequestHandler
 from pathlib import Path
