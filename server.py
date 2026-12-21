@@ -54,10 +54,11 @@ class PGConnection:
         sql = sql.strip()
         if sql.upper().startswith("PRAGMA "):
             return PGCursor(self.conn.execute("SELECT 1"))
-        if sql.upper() == "BEGIN IMMEDIATE":
-            sql = "BEGIN"
+        if sql.upper() in ("BEGIN IMMEDIATE", "BEGIN"):
+            return PGCursor(self.conn.execute("SELECT 1"))
+        ignore_insert = sql.upper().startswith("INSERT OR IGNORE INTO")
         sql = sql.replace("INSERT OR IGNORE INTO", "INSERT INTO")
-        if "INSERT OR IGNORE INTO" in sql.upper():
+        if ignore_insert:
             sql += " ON CONFLICT DO NOTHING"
         is_insert = sql.upper().startswith("INSERT ") and " RETURNING " not in sql.upper()
         if is_insert:
