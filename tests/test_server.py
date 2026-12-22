@@ -87,8 +87,9 @@ class ServerIntegrationTests(unittest.TestCase):
         self.assertEqual(status, 200)
         status, _, _ = self.request('/api/login', 'POST', {'email':'voter@example.com','password':'long-password-123'})
         self.assertEqual(status, 200)
-        status, _, body = self.request('/api/jokes')
-        joke_id = json.loads(body)['items'][0]['id']
+        status, _, created = self.request('/api/jokes', 'POST', {'text':'Шутка для проверки голосования'})
+        self.assertEqual(status, 201)
+        joke_id = json.loads(created)['id']
         status, _, body = self.request(f'/api/jokes/{joke_id}/vote', 'POST', {'score':9})
         self.assertEqual(status, 201)
         status, _, _ = self.request(f'/api/jokes/{joke_id}/vote', 'POST', {'score':8})
@@ -116,6 +117,15 @@ class ServerIntegrationTests(unittest.TestCase):
         status, _, body = self.request('/api/me', 'PATCH', {'email':'no-session@example.com','username':'NoSession'})
         self.assertEqual(status, 401)
 
+
+    def test_joke_creation_is_visible_in_feed_after_request_finishes(self):
+        status, _, body = self.request('/api/jokes', 'POST', {'text':'Проверка сохранения публикации'})
+        self.assertEqual(status, 201)
+        created = json.loads(body)
+        status, _, feed = self.request('/api/jokes')
+        self.assertEqual(status, 200)
+        items = json.loads(feed)['items']
+        self.assertTrue(any(item['id'] == created['id'] and item['text'] == 'Проверка сохранения публикации' for item in items))
 
     def test_joke_image_upload_and_inline_delivery(self):
         import base64
