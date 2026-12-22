@@ -93,7 +93,7 @@ function renderJoke(joke) {
 async function refresh() {
   feed.innerHTML='<div class="loading">Загружаем шутки…</div>';
   try { const data=await api('/api/jokes');feed.replaceChildren();if(!data.items.length){feed.innerHTML='<div class="loading">Пока шуток нет. Будь первым!</div>';return;}data.items.forEach(j=>feed.append(renderJoke(j)));await loadStats(); }
-  catch(e){feed.innerHTML='<div class="loading">Не удалось загрузить шутки. Обнови страницу.</div>';}
+  catch(e){console.error('Feed loading failed:',e);const detail=e instanceof TypeError?'Не удалось связаться с сервером. Проверь подключение и попробуй снова.':`Ошибка загрузки ленты: ${readableError(e.message)}`;feed.replaceChildren();const box=document.createElement('div');box.className='loading';const message=document.createElement('p');message.textContent=detail;const retry=document.createElement('button');retry.type='button';retry.className='button button-quiet';retry.textContent='Повторить загрузку';retry.addEventListener('click',refresh);box.append(message,retry);feed.append(box);}
 }
 function setAuthMode(mode) {
   authMode=mode;const registering=mode==='register';
