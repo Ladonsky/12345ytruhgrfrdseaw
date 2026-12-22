@@ -1,4 +1,5 @@
 import json, os, socket, subprocess, sys, tempfile, time, unittest, urllib.request, urllib.error
+from decimal import Decimal
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -28,6 +29,33 @@ class PostgresAdapterTests(unittest.TestCase):
         )
         self.assertEqual(raw.sql, "INSERT INTO joke_images(joke_id,mime_type,image_data) VALUES(%s,%s,%s) RETURNING joke_id")
         self.assertEqual(cursor.fetchone(), {"joke_id": 42})
+
+
+class DecimalFeedSerializationTests(unittest.TestCase):
+    def test_postgres_average_is_json_serializable(self):
+        from server import joke_dto
+
+        class Cursor:
+            def __init__(self, one=None, many=None):
+                self.one = one
+                self.many = many
+            def fetchone(self):
+                return self.one
+            def fetchall(self):
+                return self.many or []
+
+        class Connection:
+            def execute(self, sql, params=()):
+                if "AVG(score)" in sql:
+                    return Cursor({"n": 1, "avg": Decimal("3.0000000000")})
+                if "FROM comments" in sql:
+                    return Cursor(many=[])
+                return Cursor()
+
+        joke = {"id": 1, "author": "Tester", "body": "A test joke", "created_at": 1}
+        payload = joke_dto(Connection(), joke, "visitor")
+        encoded = json.dumps(payload)
+        self.assertEqual(json.loads(encoded)["average"], 3.0)
 
 class ServerIntegrationTests(unittest.TestCase):
     @classmethod
