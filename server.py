@@ -381,7 +381,7 @@ class App(BaseHTTPRequestHandler):
                     worst=c.execute("SELECT j.*,AVG(v.score) a,COUNT(v.id) n FROM jokes j JOIN votes v ON v.joke_id=j.id WHERE j.deleted_at IS NULL GROUP BY j.id HAVING COUNT(v.id)>0 ORDER BY a ASC,n DESC,j.id ASC LIMIT 1").fetchone()
                     def compact(r): return {"id":r["id"],"text":r["body"],"average":average_value(r["a"]),"votes":r["n"]} if r else None
                     extra=[cookie] if cookie else None
-                    return self.send_json({"jokes":total,"votes":votes,"average":round(float(avg),2) if avg is not None else None,"best":compact(best),"worst":compact(worst)},extra=extra)
+                    return self.send_json({"jokes":total,"votes":votes,"average":average_value(avg),"best":compact(best),"worst":compact(worst)},extra=extra)
             return self.send_json({"error":"not_found"},404)
         if path=="/" or path=="/index.html":
             return self.serve(ROOT/"static"/"index.html","text/html; charset=utf-8")
