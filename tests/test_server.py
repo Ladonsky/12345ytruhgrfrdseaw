@@ -78,6 +78,12 @@ class ServerIntegrationTests(unittest.TestCase):
             if path == '/':
                 self.assertIn("img-src 'self' data: blob:", headers.get('Content-Security-Policy', ''))
 
+    def test_feed_has_retry_and_actionable_load_errors(self):
+        source = (ROOT / 'static' / 'app.js').read_text(encoding='utf-8')
+        self.assertIn('Повторить загрузку', source)
+        self.assertIn('Feed loading failed:', source)
+        self.assertIn('Не удалось связаться с сервером.', source)
+
     def test_register_login_vote_comment(self):
         status, _, body = self.request('/api/register', 'POST', {'email':'voter@example.com','username':'Tester','password':'long-password-123'})
         self.assertEqual(status, 201)
