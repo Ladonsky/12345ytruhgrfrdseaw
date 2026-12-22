@@ -33,7 +33,7 @@ class PostgresAdapterTests(unittest.TestCase):
 
 class DecimalFeedSerializationTests(unittest.TestCase):
     def test_postgres_average_is_json_serializable(self):
-        from server import joke_dto
+        from server import average_value, joke_dto
 
         class Cursor:
             def __init__(self, one=None, many=None):
@@ -54,6 +54,7 @@ class DecimalFeedSerializationTests(unittest.TestCase):
 
         joke = {"id": 1, "author": "Tester", "body": "A test joke", "created_at": 1}
         payload = joke_dto(Connection(), joke, "visitor")
+        self.assertEqual(average_value(Decimal("3.0000000000")), 3.0)
         encoded = json.dumps(payload)
         self.assertEqual(json.loads(encoded)["average"], 3.0)
 
