@@ -245,6 +245,10 @@ def send_new_joke_push(joke_id, author, text):
                 with db() as c: c.execute('DELETE FROM push_subscriptions WHERE id=?',(item['id'],))
             else: print(json.dumps({'event':'push_delivery_failed','status':status,'error':type(exc).__name__}),flush=True)
 
+def average_value(value):
+    return round(float(value), 2) if value is not None else None
+
+
 def joke_dto(c, row, voter=None):
     jid = row["id"]
     stats = c.execute("SELECT COUNT(*) n, AVG(score) avg FROM votes WHERE joke_id=?", (jid,)).fetchone()
@@ -254,7 +258,7 @@ def joke_dto(c, row, voter=None):
         voted = c.execute("SELECT 1 FROM votes WHERE joke_id=? AND voter_hash=?", (jid,voter)).fetchone() is not None
     avg = stats["avg"]
     return {"id":jid,"author":row["author"],"text":row["body"],"createdAt":row["created_at"],
-            "average":round(avg,2) if avg is not None else None,"votes":stats["n"],"voted":voted,
+            "average":average_value(avg),"votes":stats["n"],"voted":voted,
             "comments":[{"id":x["id"],"text":x["body"],"createdAt":x["created_at"]} for x in comments], "hasImage":c.execute("SELECT 1 FROM joke_images WHERE joke_id=?",(jid,)).fetchone() is not None}
 
 class App(BaseHTTPRequestHandler):
@@ -375,9 +379,9 @@ class App(BaseHTTPRequestHandler):
                     avg=c.execute("SELECT AVG(v.score) AS avg FROM votes v JOIN jokes j ON j.id=v.joke_id WHERE j.deleted_at IS NULL").fetchone()["avg"]
                     best=c.execute("SELECT j.*,AVG(v.score) a,COUNT(v.id) n FROM jokes j JOIN votes v ON v.joke_id=j.id WHERE j.deleted_at IS NULL GROUP BY j.id HAVING COUNT(v.id)>0 ORDER BY a DESC,n DESC,j.id ASC LIMIT 1").fetchone()
                     worst=c.execute("SELECT j.*,AVG(v.score) a,COUNT(v.id) n FROM jokes j JOIN votes v ON v.joke_id=j.id WHERE j.deleted_at IS NULL GROUP BY j.id HAVING COUNT(v.id)>0 ORDER BY a ASC,n DESC,j.id ASC LIMIT 1").fetchone()
-                    def compact(r): return {"id":r["id"],"text":r["body"],"average":round(r["a"],2),"votes":r["n"]} if r else None
+                    def compact(r): return {"id":r["id"],"text":r["body"],"average":average_value(r["a"]),"votes":r["n"]} if r else None
                     extra=[cookie] if cookie else None
-                    return self.send_json({"jokes":total,"votes":votes,"average":round(avg,2) if avg is not None else None,"best":compact(best),"worst":compact(worst)},extra=extra)
+                    return self.send_json({"jokes":total,"votes":votes,"average":average_value(avg),"best":compact(best),"worst":compact(worst)},extra=extra)
             return self.send_json({"error":"not_found"},404)
         if path=="/" or path=="/index.html":
             return self.serve(ROOT/"static"/"index.html","text/html; charset=utf-8")
