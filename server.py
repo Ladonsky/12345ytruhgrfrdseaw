@@ -254,7 +254,7 @@ def joke_dto(c, row, voter=None):
         voted = c.execute("SELECT 1 FROM votes WHERE joke_id=? AND voter_hash=?", (jid,voter)).fetchone() is not None
     avg = stats["avg"]
     return {"id":jid,"author":row["author"],"text":row["body"],"createdAt":row["created_at"],
-            "average":round(avg,2) if avg is not None else None,"votes":stats["n"],"voted":voted,
+            "average":round(float(avg),2) if avg is not None else None,"votes":stats["n"],"voted":voted,
             "comments":[{"id":x["id"],"text":x["body"],"createdAt":x["created_at"]} for x in comments], "hasImage":c.execute("SELECT 1 FROM joke_images WHERE joke_id=?",(jid,)).fetchone() is not None}
 
 class App(BaseHTTPRequestHandler):
